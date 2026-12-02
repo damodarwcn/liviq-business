@@ -1,5 +1,5 @@
 export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+  process.env.NEXT_PUBLIC_API_URL || "https://project.webcreationnepal.com/liviq_backend/api/v1";
 
 export interface ApiError extends Error {
   status?: number;
