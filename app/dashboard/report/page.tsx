@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { BadgeCheck, Download, Printer } from "lucide-react";
 import { BusinessShell } from "@/components/BusinessShell";
-import { apiRequest } from "@/components/shared/apiClient";
+import { apiRequest, resolveMediaUrl } from "@/components/shared/apiClient";
 import { notify } from "@/components/shared/AlertProvider";
 import { CardsSkeleton } from "@/components/shared/Skeletons";
 
@@ -30,8 +30,7 @@ export default function BusinessReportPdfPage() {
 
   const current = businesses.find((b) => b.id === selectedId) || businesses[0];
 
-  const resolveUrl = (path?: string | null) =>
-    !path ? null : path.startsWith("http") ? path : `http://localhost:8000${path}`;
+  const resolveUrl = (path?: string | null) => resolveMediaUrl(path);
 
   return (
     <BusinessShell

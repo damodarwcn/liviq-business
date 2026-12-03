@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { BadgeCheck, MapPin, Search, Star } from "lucide-react";
-import { apiRequest } from "@/components/shared/apiClient";
+import { apiRequest, resolveMediaUrl } from "@/components/shared/apiClient";
 import { SearchableSelect } from "@/components/SearchableSelect";
 
 interface HeroSearchClientProps {
@@ -18,11 +18,7 @@ export function HeroSearchClient({ settings, categories }: HeroSearchClientProps
   const [hasSearched, setHasSearched] = useState(false);
   const [searching, setSearching] = useState(false);
 
-  const heroBg = settings.hero_image
-    ? settings.hero_image.startsWith("http")
-      ? settings.hero_image
-      : `http://localhost:8000${settings.hero_image}`
-    : null;
+  const heroBg = resolveMediaUrl(settings.hero_image);
 
   const handleHeroSearch = async (e: React.FormEvent) => {
     e.preventDefault();

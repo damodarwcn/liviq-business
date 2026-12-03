@@ -2,6 +2,14 @@ export const API_BASE_URL =
   // process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
   process.env.NEXT_PUBLIC_API_URL || "https://project.webcreationnepal.com/liviq_backend/api/v1";
 
+export const MEDIA_BASE_URL = API_BASE_URL.replace(/\/api\/v1\/?$/, "");
+
+export function resolveMediaUrl(path?: string | null): string | null {
+  if (!path) return null;
+  if (path.startsWith("http://") || path.startsWith("https://")) return path;
+  return `${MEDIA_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
 export interface ApiError extends Error {
   status?: number;
   errors?: Record<string, string[]>;

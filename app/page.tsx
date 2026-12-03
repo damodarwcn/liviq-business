@@ -4,8 +4,9 @@ import { ArrowRight, Play } from "lucide-react";
 import { PublicShell } from "@/components/PublicShell";
 import { HeroSearchClient } from "@/components/HeroSearchClient";
 import { DynamicIcon } from "@/components/shared/IconPicker";
+import { API_BASE_URL, resolveMediaUrl } from "@/components/shared/apiClient";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+const API_BASE = API_BASE_URL;
 
 async function fetchJson<T>(path: string, fallback: T): Promise<T> {
   try {
@@ -101,11 +102,7 @@ async function HomeContent() {
                 className="relative shrink-0 w-56 sm:w-64 aspect-[9/16] rounded-2xl overflow-hidden bg-slate-900 border border-slate-200 group"
               >
                 <video
-                  src={
-                    st.video_url?.startsWith("http")
-                      ? st.video_url
-                      : `http://localhost:8000${st.video_url}`
-                  }
+                  src={resolveMediaUrl(st.video_url) || ""}
                   className="w-full h-full object-cover opacity-85 group-hover:scale-105 transition"
                   muted
                   playsInline
@@ -144,11 +141,7 @@ async function HomeContent() {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {blogs.map((blog: any) => {
-                const cover = blog.featured_image
-                  ? blog.featured_image.startsWith("http")
-                    ? blog.featured_image
-                    : `http://localhost:8000${blog.featured_image}`
-                  : null;
+                const cover = resolveMediaUrl(blog.featured_image);
                 return (
                   <Link
                     key={blog.id}

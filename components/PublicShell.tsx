@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown, ChevronRight, LayoutDashboard, LogOut, Mail, MapPin, User } from "lucide-react";
-import { apiRequest, getAuthToken, setAuthToken } from "@/components/shared/apiClient";
+import { apiRequest, getAuthToken, resolveMediaUrl, setAuthToken } from "@/components/shared/apiClient";
 import { notify } from "@/components/shared/AlertProvider";
 import { FloatingPlatformReview } from "@/components/FloatingPlatformReview";
 import { PlatformChatbot } from "@/components/PlatformChatbot";
@@ -104,10 +104,8 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!settings.site_favicon) return;
-    const href = settings.site_favicon.startsWith("http")
-      ? settings.site_favicon
-      : `http://localhost:8000${settings.site_favicon}`;
+    const href = resolveMediaUrl(settings.site_favicon);
+    if (!href) return;
     let link = document.querySelector("link[rel~='icon']") as HTMLLinkElement | null;
     if (!link) {
       link = document.createElement("link");
@@ -117,11 +115,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
     link.href = href;
   }, [settings.site_favicon]);
 
-  const logoSrc = settings.site_logo
-    ? settings.site_logo.startsWith("http")
-      ? settings.site_logo
-      : `http://localhost:8000${settings.site_logo}`
-    : "/logo.png";
+  const logoSrc = resolveMediaUrl(settings.site_logo) || "/logo.png";
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();

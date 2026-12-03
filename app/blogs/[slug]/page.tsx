@@ -2,8 +2,9 @@ import React, { Suspense } from "react";
 import Link from "next/link";
 import { ArrowLeft, Calendar, User } from "lucide-react";
 import { PublicShell } from "@/components/PublicShell";
+import { API_BASE_URL } from "@/components/shared/apiClient";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+const API_BASE = API_BASE_URL;
 const MEDIA_BASE = API_BASE.replace(/\/api\/v1\/?$/, "");
 
 async function fetchBlog(slug: string): Promise<any | null> {

@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { PublicShell } from "@/components/PublicShell";
-import { apiRequest } from "@/components/shared/apiClient";
+import { apiRequest, resolveMediaUrl } from "@/components/shared/apiClient";
 
 export default function AllBlogsPage() {
   const [blogs, setBlogs] = useState<any[]>([]);
@@ -41,11 +41,7 @@ export default function AllBlogsPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {blogs.map((blog) => {
-              const cover = blog.featured_image
-                ? blog.featured_image.startsWith("http")
-                  ? blog.featured_image
-                  : `http://localhost:8000${blog.featured_image}`
-                : null;
+              const cover = resolveMediaUrl(blog.featured_image);
               return (
                 <Link
                   key={blog.id}

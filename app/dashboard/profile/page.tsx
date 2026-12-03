@@ -17,7 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { BusinessShell } from "@/components/BusinessShell";
-import { apiRequest } from "@/components/shared/apiClient";
+import { apiRequest, resolveMediaUrl } from "@/components/shared/apiClient";
 import { notify } from "@/components/shared/AlertProvider";
 import { RichTextEditor } from "@/components/shared/RichTextEditor";
 import { CardsSkeleton } from "@/components/shared/Skeletons";
@@ -915,11 +915,7 @@ function CircularUpload({
 }) {
   const previewUrl = file
     ? URL.createObjectURL(file)
-    : existing
-    ? existing.startsWith("http")
-      ? existing
-      : `http://localhost:8000${existing}`
-    : null;
+    : resolveMediaUrl(existing);
 
   return (
     <div className="flex items-center gap-3.5">
@@ -971,11 +967,7 @@ function ImageUploadBox({
 }) {
   const previewUrl = file
     ? URL.createObjectURL(file)
-    : existing
-    ? existing.startsWith("http")
-      ? existing
-      : `http://localhost:8000${existing}`
-    : null;
+    : resolveMediaUrl(existing);
 
   return (
     <div className="border border-slate-200 rounded-xl p-3 bg-slate-50/50">
