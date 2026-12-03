@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { LiviqToaster } from "@/components/shared/AlertProvider";
+import { VisitTracker } from "@/components/VisitTracker";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -22,6 +24,9 @@ export default function RootLayout({
     <html lang="en" className={`${inter.variable} h-full antialiased`}>
       <body className="min-h-full bg-white text-slate-900 font-sans">
         <LiviqToaster />
+        <Suspense fallback={null}>
+          <VisitTracker />
+        </Suspense>
         {children}
       </body>
     </html>

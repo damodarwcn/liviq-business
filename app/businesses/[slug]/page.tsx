@@ -12,9 +12,13 @@ import {
   ShieldAlert,
   Star,
 } from "lucide-react";
-import { apiRequest, getAuthToken } from "@/components/shared/apiClient";
+import { API_BASE_URL, apiRequest, getAuthToken } from "@/components/shared/apiClient";
 import { notify } from "@/components/shared/AlertProvider";
 import { PublicShell } from "@/components/PublicShell";
+
+const MEDIA_BASE = API_BASE_URL.replace(/\/api\/v1\/?$/, "");
+const DUMMY_BANNER_IMAGE =
+  "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1400&q=80";
 
 export default function BusinessDetailPage() {
   return (
@@ -46,7 +50,15 @@ function BusinessDetailInner() {
   const [reportReason, setReportReason] = useState("Inaccurate Information");
   const [reportDesc, setReportDesc] = useState("");
   const [claimOpen, setClaimOpen] = useState(false);
+  const [claimantName, setClaimantName] = useState("");
+  const [claimantEmail, setClaimantEmail] = useState("");
+  const [claimantPhone, setClaimantPhone] = useState("");
+  const [businessRole, setBusinessRole] = useState("Owner");
+  const [claimPanVat, setClaimPanVat] = useState("");
+  const [claimRegNo, setClaimRegNo] = useState("");
+  const [claimProof, setClaimProof] = useState<File | null>(null);
   const [claimNotes, setClaimNotes] = useState("");
+  const [claiming, setClaiming] = useState(false);
 
   const loadBusiness = useCallback(async () => {
     setLoading(true);
@@ -65,6 +77,18 @@ function BusinessDetailInner() {
 
   useEffect(() => {
     loadBusiness();
+    if (getAuthToken()) {
+      apiRequest<{ data: { user: { name?: string; email?: string; phone?: string } } }>("/auth/me")
+        .then((res) => {
+          const u = res.data?.user;
+          if (u) {
+            if (u.name) setClaimantName(u.name);
+            if (u.email) setClaimantEmail(u.email);
+            if (u.phone) setClaimantPhone(u.phone);
+          }
+        })
+        .catch(() => {});
+    }
   }, [loadBusiness]);
 
   const handleBookAppointment = async (e: React.FormEvent) => {
@@ -127,19 +151,39 @@ function BusinessDetailInner() {
 
   const handleClaim = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!getAuthToken()) {
-      notify.error("Please sign in first to claim this business");
+    if (!claimantName.trim() || !claimantEmail.trim() || !claimantPhone.trim() || !claimNotes.trim()) {
+      notify.error("Please fill in all required claim fields");
       return;
     }
+
+    const fd = new FormData();
+    fd.append("claimant_name", claimantName.trim());
+    fd.append("claimant_email", claimantEmail.trim());
+    fd.append("claimant_phone", claimantPhone.trim());
+    fd.append("business_role", businessRole);
+    if (claimPanVat.trim()) fd.append("pan_vat_number", claimPanVat.trim());
+    if (claimRegNo.trim()) fd.append("registration_number", claimRegNo.trim());
+    fd.append("notes", claimNotes.trim());
+    if (claimProof) fd.append("proof_document", claimProof);
+
+    setClaiming(true);
     try {
-      await apiRequest(`/businesses/${business.id}/claim`, {
+      const res = await apiRequest<{ message?: string }>(`/businesses/${business.id}/claim`, {
         method: "POST",
-        body: JSON.stringify({ notes: claimNotes }),
+        body: fd,
+        isFormData: true,
       });
-      notify.success("Claim request submitted for Superadmin review");
+      notify.success(
+        res.message ||
+          "Claim request submitted! Once Superadmin approves, this business will appear in your dashboard."
+      );
       setClaimOpen(false);
+      setClaimNotes("");
+      setClaimProof(null);
     } catch (err: any) {
       notify.error(err.message);
+    } finally {
+      setClaiming(false);
     }
   };
 
@@ -165,52 +209,64 @@ function BusinessDetailInner() {
   const coverSrc = business.cover_image
     ? business.cover_image.startsWith("http")
       ? business.cover_image
-      : `http://localhost:8000${business.cover_image}`
-    : null;
+      : `${MEDIA_BASE}${business.cover_image}`
+    : DUMMY_BANNER_IMAGE;
 
   const logoSrc = business.logo
     ? business.logo.startsWith("http")
       ? business.logo
-      : `http://localhost:8000${business.logo}`
+      : `${MEDIA_BASE}${business.logo}`
     : null;
 
   return (
     <PublicShell>
-      {/* YouTube / X Style Banner & Overlapping Logo Profile Header */}
-      <div className="bg-white">
-        <div className="max-w-6xl mx-auto pt-4 px-6">
+      {/* Banner & Overlapping Circular Logo Profile Header */}
+      <div className="bg-white border-b border-slate-100">
+        <div className="max-w-6xl mx-auto pt-5 px-6">
           <div
             style={{
-              backgroundColor: "#5C3B85",
-              backgroundImage: coverSrc ? `url(${coverSrc})` : "linear-gradient(135deg, #452669 0%, #5C3B85 60%, #7A3A74 100%)",
+              backgroundColor: "#452669",
+              backgroundImage: `url(${coverSrc})`,
               backgroundSize: "cover",
               backgroundPosition: "center",
             }}
-            className="h-44 sm:h-56 w-full relative z-0"
-          />
+            className="h-48 sm:h-64 w-full relative z-0 rounded-2xl overflow-hidden shadow-sm"
+          >
+            <div className="absolute inset-0 bg-gradient-to-t from-[#241138]/75 via-[#452669]/25 to-transparent" />
+            <div className="absolute top-4 left-4 z-10">
+              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-white/95 text-[#5C3B85] shadow-sm backdrop-blur-sm">
+                {business.category?.name || business.custom_category_name || "Business"}
+              </span>
+            </div>
+          </div>
+
           <div className="pb-6">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-10 relative z-10 px-2">
-              <div className="flex items-end gap-4">
-                <div className="w-24 h-24 border-4 border-white bg-white shadow-md overflow-hidden flex items-center justify-center shrink-0">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 px-2">
+              <div className="flex flex-col sm:flex-row sm:items-end gap-4">
+                <div className="-mt-12 sm:-mt-14 relative z-10 w-24 h-24 sm:w-28 sm:h-28 rounded-full border-4 border-white bg-white shadow-lg overflow-hidden flex items-center justify-center shrink-0">
                   {logoSrc ? (
                     <img src={logoSrc} alt={business.name} className="w-full h-full object-cover" />
                   ) : (
-                    <span className="text-2xl font-bold text-[#5C3B85]">
-                      {business.name?.charAt(0)?.toUpperCase()}
-                    </span>
+                    <div className="w-full h-full bg-gradient-to-br from-[#5C3B85] to-[#7A3A74] flex items-center justify-center">
+                      <span className="text-3xl font-bold text-white">
+                        {business.name?.charAt(0)?.toUpperCase()}
+                      </span>
+                    </div>
                   )}
                 </div>
-                <div className="pt-12 sm:pt-0">
-                  <span className="text-[11px] font-semibold text-[#7A3A74] uppercase">
-                    {business.category?.name || business.custom_category_name || "Business"}
-                  </span>
-                  <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
+                <div className="pt-2 sm:pt-3">
+                  <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2 flex-wrap">
                     {business.name}
                     {business.verification_status === "verified" && (
                       <BadgeCheck size={20} className="text-emerald-600" />
                     )}
+                    {!business.is_claimed && (
+                      <span className="px-2.5 py-0.5 text-[10px] font-bold uppercase rounded-full bg-[#F3EBF9] text-[#5C3B85] border border-[#DEC9EE]">
+                        Unclaimed
+                      </span>
+                    )}
                   </h1>
-                  <div className="flex flex-wrap gap-4 mt-1 text-xs text-slate-600">
+                  <div className="flex flex-wrap gap-4 mt-1.5 text-xs text-slate-600">
                     <span className="flex items-center gap-1">
                       <MapPin size={14} className="text-[#5C3B85]" /> {business.full_address || "Nepal"}
                     </span>
@@ -223,12 +279,12 @@ function BusinessDetailInner() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 pt-2 sm:pt-0">
                 {!business.is_claimed && (
                   <button
                     type="button"
                     onClick={() => setClaimOpen(true)}
-                    className="px-3.5 py-2 text-xs font-semibold bg-amber-500 text-white rounded-lg"
+                    className="px-4 py-2 text-xs font-semibold bg-[#5C3B85] hover:bg-[#452669] text-white rounded-lg transition shadow-sm"
                   >
                     Claim This Business
                   </button>
@@ -236,7 +292,7 @@ function BusinessDetailInner() {
                 <button
                   type="button"
                   onClick={() => setReportOpen(true)}
-                  className="inline-flex items-center gap-1 px-3.5 py-2 text-xs font-semibold border border-slate-200 rounded-lg text-slate-600 hover:text-red-600"
+                  className="inline-flex items-center gap-1 px-3.5 py-2 text-xs font-semibold border border-slate-200 rounded-lg text-slate-600 hover:border-[#5C3B85] hover:text-[#5C3B85] transition"
                 >
                   <Flag size={13} /> Report
                 </button>
@@ -270,7 +326,7 @@ function BusinessDetailInner() {
                     <div className="flex justify-between items-start">
                       <h3 className="font-semibold text-sm">{s.name}</h3>
                       {s.price && (
-                        <span className="text-xs font-bold text-red-600">
+                        <span className="text-xs font-bold text-[#5C3B85]">
                           {s.price_unit || "NPR"} {s.price}
                         </span>
                       )}
@@ -352,7 +408,7 @@ function BusinessDetailInner() {
         <div className="space-y-6">
           <div className="bg-white p-6">
             <h2 className="text-base font-bold flex items-center gap-2 mb-4">
-              <Calendar size={17} className="text-red-600" /> Book an Appointment
+              <Calendar size={17} className="text-[#5C3B85]" /> Book an Appointment
             </h2>
             {business.appointments_enabled ? (
               <form onSubmit={handleBookAppointment} className="space-y-3">
@@ -402,7 +458,7 @@ function BusinessDetailInner() {
                 />
                 <button
                   type="submit"
-                  className="w-full py-2.5 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-lg"
+                  className="w-full py-2.5 bg-[#5C3B85] hover:bg-[#452669] text-white text-sm font-semibold rounded-lg transition"
                 >
                   Request Appointment
                 </button>
@@ -422,7 +478,7 @@ function BusinessDetailInner() {
             className="bg-white rounded-2xl p-6 max-w-md w-full space-y-4 border border-slate-200"
           >
             <h3 className="font-bold flex items-center gap-2">
-              <ShieldAlert size={18} className="text-red-600" /> Report Business
+              <ShieldAlert size={18} className="text-[#5C3B85]" /> Report Business
             </h3>
             <select
               value={reportReason}
@@ -451,7 +507,7 @@ function BusinessDetailInner() {
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 text-xs font-semibold bg-red-600 text-white rounded-lg"
+                className="px-4 py-2 text-xs font-semibold bg-[#5C3B85] hover:bg-[#452669] text-white rounded-lg transition"
               >
                 Submit Report
               </button>
@@ -462,36 +518,139 @@ function BusinessDetailInner() {
 
       {/* Claim Modal */}
       {claimOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto">
           <form
             onSubmit={handleClaim}
-            className="bg-white rounded-2xl p-6 max-w-md w-full space-y-4 border border-slate-200"
+            className="bg-white rounded-2xl p-6 max-w-lg w-full space-y-4 border border-slate-200 my-8"
           >
-            <h3 className="font-bold">Claim {business.name}</h3>
-            <p className="text-xs text-slate-500">
-              Provide ownership notes or PAN/VAT details so Superadmin can verify your claim.
-            </p>
-            <textarea
-              rows={3}
-              required
-              value={claimNotes}
-              onChange={(e) => setClaimNotes(e.target.value)}
-              placeholder="Explain your ownership & contact info..."
-              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
-            />
-            <div className="flex justify-end gap-2">
+            <div>
+              <h3 className="font-bold text-base text-slate-900">Claim {business.name}</h3>
+              <p className="text-xs text-slate-500 mt-1">
+                Submit your ownership details for Superadmin verification. If you already have an account on Liviq, enter your registered email or phone and this business will be linked to your account once approved.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Your Full Name <span className="text-red-600">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={claimantName}
+                  onChange={(e) => setClaimantName(e.target.value)}
+                  placeholder="Full Name"
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Your Role <span className="text-red-600">*</span>
+                </label>
+                <select
+                  value={businessRole}
+                  onChange={(e) => setBusinessRole(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white"
+                >
+                  <option value="Owner">Owner</option>
+                  <option value="Co-Founder">Co-Founder</option>
+                  <option value="Manager">Manager</option>
+                  <option value="Authorized Representative">Authorized Representative</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Email Address <span className="text-red-600">*</span>
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={claimantEmail}
+                  onChange={(e) => setClaimantEmail(e.target.value)}
+                  placeholder="you@business.com"
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Phone Number <span className="text-red-600">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={claimantPhone}
+                  onChange={(e) => setClaimantPhone(e.target.value)}
+                  placeholder="98XXXXXXXX"
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  PAN / VAT Number
+                </label>
+                <input
+                  type="text"
+                  value={claimPanVat}
+                  onChange={(e) => setClaimPanVat(e.target.value)}
+                  placeholder="Optional"
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Registration Number
+                </label>
+                <input
+                  type="text"
+                  value={claimRegNo}
+                  onChange={(e) => setClaimRegNo(e.target.value)}
+                  placeholder="Optional"
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Proof Document (Registration / PAN / Citizenship)
+              </label>
+              <input
+                type="file"
+                accept="image/*,.pdf"
+                onChange={(e) => setClaimProof(e.target.files?.[0] || null)}
+                className="text-xs w-full"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Verification Notes <span className="text-red-600">*</span>
+              </label>
+              <textarea
+                rows={3}
+                required
+                value={claimNotes}
+                onChange={(e) => setClaimNotes(e.target.value)}
+                placeholder="Explain your relationship to this business and any helpful verification details..."
+                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => setClaimOpen(false)}
-                className="px-4 py-2 text-xs border border-slate-200 rounded-lg"
+                className="px-4 py-2 text-xs font-semibold border border-slate-200 rounded-lg"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 text-xs font-semibold bg-slate-900 text-white rounded-lg"
+                disabled={claiming}
+                className="px-4 py-2 text-xs font-semibold bg-[#5C3B85] hover:bg-[#452669] disabled:opacity-50 text-white rounded-lg transition"
               >
-                Submit Claim
+                {claiming ? "Submitting..." : "Submit Claim"}
               </button>
             </div>
           </form>
