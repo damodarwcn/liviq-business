@@ -7,6 +7,7 @@ import { ChevronDown, ChevronRight, LayoutDashboard, LogOut, Mail, MapPin, User 
 import { apiRequest, getAuthToken, setAuthToken } from "@/components/shared/apiClient";
 import { notify } from "@/components/shared/AlertProvider";
 import { FloatingPlatformReview } from "@/components/FloatingPlatformReview";
+import { PlatformChatbot } from "@/components/PlatformChatbot";
 import { DynamicIcon } from "@/components/shared/IconPicker";
 
 let cachedPublicData: {
@@ -517,6 +518,9 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
 
       {/* Floating Platform Review (Dismissible for 10 minutes) */}
       <FloatingPlatformReview />
+
+      {/* Floating Platform-Only AI Chatbot */}
+      <PlatformChatbot />
     </div>
   );
 }

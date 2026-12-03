@@ -61,7 +61,7 @@ export function FloatingPlatformReview() {
   if (!visible) return null;
 
   return (
-    <div className="fixed bottom-5 right-5 z-40 w-80 bg-white border border-slate-200 rounded-2xl shadow-2xl p-4 space-y-3">
+    <div className="fixed bottom-5 left-5 z-40 w-80 bg-white border border-slate-200 rounded-2xl shadow-2xl p-4 space-y-3">
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="text-xs font-bold text-slate-900">Rate Your Experience</p>
