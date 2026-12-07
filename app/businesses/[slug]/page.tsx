@@ -12,9 +12,10 @@ import {
   ShieldAlert,
   Star,
 } from "lucide-react";
-import { API_BASE_URL, apiRequest, getAuthToken } from "@/components/shared/apiClient";
+import { API_BASE_URL, apiRequest, getAuthToken, resolveMediaUrl } from "@/components/shared/apiClient";
 import { notify } from "@/components/shared/AlertProvider";
 import { PublicShell } from "@/components/PublicShell";
+import { formatServicePrice } from "@/lib/serviceCategoryFields";
 
 const MEDIA_BASE = API_BASE_URL.replace(/\/api\/v1\/?$/, "");
 const DUMMY_BANNER_IMAGE =
@@ -320,22 +321,53 @@ function BusinessDetailInner() {
             {(business.services || []).length === 0 ? (
               <p className="text-xs text-slate-400">No services listed yet.</p>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {business.services.map((s: any) => (
-                  <div key={s.id} className="bg-slate-50/70 p-4">
-                    <div className="flex justify-between items-start">
-                      <h3 className="font-semibold text-sm">{s.name}</h3>
-                      {s.price && (
-                        <span className="text-xs font-bold text-[#5C3B85]">
-                          {s.price_unit || "NPR"} {s.price}
-                        </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {business.services.map((s: any) => {
+                  const imgUrl = resolveMediaUrl(s.image);
+                  const priceLabel = formatServicePrice(s);
+                  const metaEntries = Object.entries(s.metadata || {}).filter(
+                    ([, v]) => v !== null && v !== ""
+                  );
+                  return (
+                    <div key={s.id} className="bg-slate-50/70 border border-slate-100 rounded-xl overflow-hidden flex flex-col">
+                      {imgUrl && (
+                        <img
+                          src={imgUrl}
+                          alt={s.name}
+                          className="w-full h-36 object-cover"
+                        />
                       )}
+                      <div className="p-4 space-y-2 flex-1">
+                        <div className="flex justify-between items-start gap-2">
+                          <h3 className="font-semibold text-sm text-slate-900">{s.name}</h3>
+                          {priceLabel && (
+                            <span className="text-xs font-bold text-[#5C3B85] shrink-0">
+                              {priceLabel}
+                            </span>
+                          )}
+                        </div>
+                        {s.duration_minutes && (
+                          <p className="text-[11px] text-slate-500">Duration: {s.duration_minutes} mins</p>
+                        )}
+                        {s.description && (
+                          <p className="text-xs text-slate-600 leading-relaxed">{s.description}</p>
+                        )}
+                        {metaEntries.length > 0 && (
+                          <div className="flex flex-wrap gap-1 pt-1">
+                            {metaEntries.map(([k, v]) => (
+                              <span
+                                key={k}
+                                className="px-2 py-0.5 text-[10px] bg-white border border-slate-200 text-slate-700 rounded-md"
+                              >
+                                <strong>{k}:</strong> {String(v)}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    {s.description && (
-                      <p className="text-xs text-slate-500 mt-1">{s.description}</p>
-                    )}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
